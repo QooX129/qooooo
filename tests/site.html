@@ -24,6 +24,13 @@
         localStorage.removeItem("qooooo-language");
         await load("../index.html");
         const cover = frame.contentWindow;
+        const initialBook = cover.document.querySelector("#book").getBoundingClientRect();
+        assert(cover.document.body.classList.contains("is-cover-overview") &&
+          initialBook.top >= 0 && initialBook.bottom <= cover.innerHeight &&
+          initialBook.left >= 0 && initialBook.right <= cover.document.documentElement.clientWidth,
+          "Initial page does not show the whole book cover");
+        assert(cover.getComputedStyle(cover.document.querySelector("#book")).animationName === "none",
+          "Initial cover should appear fitted without a reveal animation");
         const cases = {
           "ja-JP": "ja", "zh-TW": "zh-Hant", "zh-Hant-HK": "zh-Hant",
           "zh-Hans-TW": "en", "zh-CN": "en", "en-US": "en", "fr-FR": "en",
@@ -35,24 +42,156 @@
         select.value = "ja";
         select.dispatchEvent(new Event("change"));
         assert(cover.document.documentElement.lang === "ja", "Language switch failed");
-        assert(cover.document.querySelector("[data-open-book]").href.endsWith("/archive.html"), "Cover link is incorrect");
+        assert(cover.document.querySelector(".open-book").href.endsWith("/archive.html"), "Cover link is incorrect");
+        assert(cover.document.querySelector('.book-about[data-open-book]').href.endsWith("/archive.html"), "About should open the archive at the top");
         const coverDocument = cover.document;
         assert(coverDocument.querySelector(".gallery-piece"), "Missing game gallery on the cover page");
+        assert(coverDocument.querySelector("#book #games"), "Game gallery is not inside the book cover");
         assert([...coverDocument.querySelectorAll(".gallery-piece")].every(piece => !piece.querySelector('[data-i18n="comingSoon"]') || !piece.querySelector("a")), "A placeholder game is clickable");
         assert([...coverDocument.querySelectorAll(".gallery-piece img")].every(image => image.complete && image.naturalWidth && image.alt), "Game image missing or inaccessible");
         assert([...coverDocument.querySelectorAll("[data-i18n]")].every(element => element.textContent && element.textContent !== "undefined"), "Missing translation");
         const gallery = coverDocument.querySelector(".gallery-scroll");
         assert(gallery.scrollWidth > gallery.clientWidth, "Gallery is not horizontally scrollable");
-        gallery.scrollLeft = 100;
-        await new Promise(resolve => setTimeout(resolve, 100));
-        assert(gallery.querySelector(".gallery-person").style.left, "Visitor did not respond to scrolling");
+        const visitor = gallery.querySelector(".gallery-person");
+        for (const position of [100, 200]) {
+          gallery.scrollLeft = position;
+          await new Promise(resolve => setTimeout(resolve, 50));
+          assert(visitor.style.left, "Visitor did not respond to scrolling");
+          if (!cover.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            const animation = visitor.getAnimations()[0];
+            assert(animation, "Visitor is not walking");
+            const frames = animation.effect.getKeyframes();
+            const distance = Math.abs(parseFloat(frames[1].left) - parseFloat(frames[0].left));
+            const duration = animation.effect.getTiming().duration / 1000;
+            assert(Math.abs(distance / duration - 90) < 0.1, "Visitor walking speed changed with distance");
+          }
+        }
+        if (!cover.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          coverDocument.documentElement.style.scrollBehavior = "auto";
+          cover.scrollTo(0, 100);
+          await new Promise(resolve => setTimeout(resolve, 700));
+          cover.scrollTo(0, 0);
+          await new Promise(resolve => setTimeout(resolve, 100));
+          const sweep = new cover.WheelEvent("wheel", { deltaY: 2000, bubbles: true, cancelable: true });
+          coverDocument.body.dispatchEvent(sweep);
+          assert(sweep.defaultPrevented, "A fast scroll skipped the gallery");
+          await new Promise(resolve => setTimeout(resolve, 700));
+          assert(coverDocument.querySelector("#games").style.getPropertyValue("--zoom-progress") === "1",
+            "The gallery did not hold after a fast scroll");
+          const nextScroll = new cover.WheelEvent("wheel", { deltaY: 200, bubbles: true, cancelable: true });
+          coverDocument.body.dispatchEvent(nextScroll);
+          assert(!nextScroll.defaultPrevented, "The gallery trapped the next scroll gesture");
+          if (cover.Touch && cover.TouchEvent) {
+            cover.scrollTo(0, 0);
+            await new Promise(resolve => setTimeout(resolve, 100));
+            const point = new cover.Touch({ identifier: 1, target: coverDocument.body, clientX: 20, clientY: 200 });
+            const touch = (type, touches) => coverDocument.body.dispatchEvent(
+              new cover.TouchEvent(type, { bubbles: true, touches, targetTouches: touches, changedTouches: touches })
+            );
+            touch("touchstart", [point]);
+            cover.scrollTo(0, coverDocument.documentElement.scrollHeight);
+            await new Promise(resolve => setTimeout(resolve, 150));
+            assert(coverDocument.querySelector("#games").style.getPropertyValue("--zoom-progress") === "1",
+              "A fast touch scroll skipped the gallery");
+            touch("touchend", []);
+            touch("touchstart", [point]);
+            cover.scrollTo(0, coverDocument.documentElement.scrollHeight);
+            await new Promise(resolve => setTimeout(resolve, 150));
+            assert(coverDocument.querySelector("#games").style.getPropertyValue("--zoom-progress") !== "1",
+              "The gallery trapped the next touch gesture");
+            touch("touchend", []);
+            await new Promise(resolve => setTimeout(resolve, 300));
+          }
+          const zoomFrame = coverDocument.querySelector(".gallery-zoom-frame");
+          const center = zoomFrame.getBoundingClientRect().top + cover.scrollY +
+            zoomFrame.offsetHeight / 2 - cover.innerHeight / 2;
+          cover.scrollTo(0, center);
+          await new Promise(resolve => setTimeout(resolve, 200));
+          const bounds = coverDocument.querySelector("#games").getBoundingClientRect();
+          assert(bounds.left <= 0 && bounds.top <= 0 &&
+            bounds.right >= coverDocument.documentElement.clientWidth &&
+            bounds.bottom >= cover.innerHeight, "Gallery did not fill the viewport");
+          const fullScreenPosition = cover.scrollY;
+          for (const offset of [-20, 20]) {
+            cover.scrollTo(0, fullScreenPosition + offset);
+            await new Promise(resolve => setTimeout(resolve, 100));
+            const nearby = coverDocument.querySelector("#games").getBoundingClientRect();
+            assert(nearby.left <= 0 && nearby.top <= 0 &&
+              nearby.right >= coverDocument.documentElement.clientWidth &&
+              nearby.bottom >= cover.innerHeight, "Gallery did not remain full-screen when scrolling nearby");
+          }
+        }
 
-        await load("../archive.html");
+        const opened = new Promise(resolve => { frame.onload = resolve; });
+        coverDocument.querySelector(".book-about").click();
+        if (!cover.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          assert(coverDocument.querySelector("#book").classList.contains("is-opening"), "About did not open the book");
+        }
+        await opened;
         const archive = frame.contentDocument;
+        assert(frame.contentWindow.location.hash === "" && frame.contentWindow.scrollY === 0, "About did not open the archive at the top");
         assert(archive.documentElement.lang === "ja", "Language did not carry to archive");
-        assert(archive.querySelector('a[href="index.html#games"]'), "Archive does not link back to the gallery");
+        const gamesLink = archive.querySelector('a[href="index.html#games"]');
+        assert(gamesLink, "Archive does not link back to the gallery");
         assert([...archive.querySelectorAll("[data-i18n]")].every(element => element.textContent && element.textContent !== "undefined"), "Missing archive translation");
-        result.textContent = "PASS — locale selection, language persistence, navigation, placeholders, image loading, and gallery scrolling";
+        const galleryOpened = new Promise(resolve => { frame.onload = resolve; });
+        const closingStarted = performance.now();
+        gamesLink.click();
+        if (!frame.contentWindow.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          assert(archive.body.classList.contains("is-closing"), "Games did not close the book");
+          assert(parseFloat(frame.contentWindow.getComputedStyle(archive.body, "::after").animationDuration) === 0.55,
+            "Games did not use the original closing speed");
+        }
+        await galleryOpened;
+        if (!frame.contentWindow.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          assert(performance.now() - closingStarted >= 500 && performance.now() - closingStarted < 1000,
+            "Games did not navigate at the original closing speed");
+        }
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        const galleryPage = frame.contentDocument;
+        assert(frame.contentWindow.location.hash === "#games", "Games did not open the gallery");
+        const bounds = galleryPage.querySelector("#games").getBoundingClientRect();
+        assert(bounds.left <= 0 && bounds.top <= 0 &&
+          bounds.right >= galleryPage.documentElement.clientWidth &&
+          bounds.bottom >= frame.contentWindow.innerHeight, "Games did not open a full-screen gallery");
+        await load("../archive.html");
+        const archiveForClose = frame.contentDocument;
+        const closed = new Promise(resolve => { frame.onload = resolve; });
+        archiveForClose.querySelector('[data-close-book][data-i18n="backToCover"]').click();
+        if (!frame.contentWindow.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          assert(archiveForClose.body.classList.contains("is-closing"), "Cover return did not close the book");
+          assert(frame.contentWindow.getComputedStyle(archiveForClose.body, "::after").animationName === "close-cover", "Close-book animation is missing");
+        }
+        await closed;
+        assert(frame.contentWindow.location.pathname.endsWith("/index.html"), "Cover return went to the wrong page");
+        await new Promise(resolve => setTimeout(resolve, 850));
+        const returned = frame.contentDocument;
+        const bookBounds = returned.querySelector("#book").getBoundingClientRect();
+        assert(returned.body.classList.contains("is-cover-overview") &&
+          bookBounds.top >= 0 && bookBounds.bottom <= frame.contentWindow.innerHeight + 1 &&
+          bookBounds.left >= 0 && bookBounds.right <= returned.documentElement.clientWidth + 1,
+        "Returned cover is not fully visible");
+        returned.documentElement.style.scrollBehavior = "auto";
+        frame.contentWindow.scrollTo(0, 100);
+        await new Promise(resolve => setTimeout(resolve, 800));
+        assert(!returned.body.classList.contains("is-cover-overview") &&
+          !returned.body.classList.contains("is-cover-expanding"), "Cover did not expand on scroll");
+        frame.style.width = "1600px";
+        frame.style.height = "1600px";
+        await load("../archive.html");
+        await load("../index.html#games");
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        const tallPage = frame.contentDocument;
+        const tallBounds = tallPage.querySelector("#games").getBoundingClientRect();
+        assert(tallBounds.left <= 0 && tallBounds.top <= 0 &&
+          tallBounds.right >= tallPage.documentElement.clientWidth &&
+          tallBounds.bottom >= frame.contentWindow.innerHeight, "Games did not fill a tall viewport");
+        tallPage.documentElement.style.scrollBehavior = "auto";
+        frame.contentWindow.scrollTo(0, tallPage.documentElement.scrollHeight);
+        await new Promise(resolve => setTimeout(resolve, 200));
+        assert(tallPage.querySelector("#games").style.getPropertyValue("--zoom-progress") !== "1",
+          "Cannot scroll away from the gallery on a tall viewport");
+        result.textContent = "PASS — locale, full cover, book navigation, gallery zoom and scrolling";
         result.dataset.status = "pass";
       } catch (error) {
         result.textContent = `FAIL — ${error.message}`;

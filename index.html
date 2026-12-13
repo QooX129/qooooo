@@ -23,7 +23,10 @@
 
     <div class="book" id="book">
       <div class="book-border">
-        <p class="book-edition" data-i18n="coverEdition">AN INDEPENDENT COLLECTION</p>
+        <div class="book-top">
+          <p class="book-edition" data-i18n="coverEdition">AN INDEPENDENT COLLECTION</p>
+          <a class="book-about" href="archive.html" data-open-book data-i18n="navAbout">About</a>
+        </div>
         <div class="book-center">
           <div class="book-emblem" aria-hidden="true"><span>Q</span></div>
           <p class="book-overline" data-i18n="coverOverline">A PLACE FOR CURIOUS THINGS</p>
@@ -31,18 +34,8 @@
           <span class="book-rule" aria-hidden="true"></span>
           <p class="book-subtitle" data-i18n="coverSubtitle">Games, projects &amp; other small worlds</p>
         </div>
-        <div class="book-bottom">
-          <a class="open-book" href="archive.html" data-open-book>
-            <span data-i18n="openBook">Open the collection</span><span aria-hidden="true"> ↗</span>
-          </a>
-          <p data-i18n="coverVolume">VOLUME I &nbsp; / &nbsp; EST. FOR THE CURIOUS</p>
-        </div>
-      </div>
-    </div>
-    <p class="cover-caption" data-i18n="coverCaption">SCROLL TO EXPLORE THE GAME GALLERY ↓</p>
-   </div>
-
-    <section class="games-section" id="games" aria-labelledby="games-title">
+        <div class="gallery-zoom-frame">
+        <section class="games-section" id="games" aria-labelledby="games-title">
       <div class="section-heading">
         <div><p class="eyebrow" data-i18n="gamesEyebrow">EXHIBITION  /  01</p><h2 id="games-title" data-i18n="gamesTitle">The game gallery.</h2></div>
         <div class="gallery-controls">
@@ -79,7 +72,17 @@
         </div>
       </div>
       <div class="gallery-footer"><span data-i18n="galleryFooter">A COLLECTION IN PROGRESS</span><span>01 — 03</span></div>
-    </section>
+        </section>
+        </div>
+        <div class="book-bottom">
+          <a class="open-book" href="archive.html" data-open-book>
+            <span data-i18n="openBook">Open the collection</span><span aria-hidden="true"> ↗</span>
+          </a>
+          <p data-i18n="coverVolume">VOLUME I &nbsp; / &nbsp; EST. FOR THE CURIOUS</p>
+        </div>
+      </div>
+    </div>
+   </div>
   </main>
 </body>
 </html>
