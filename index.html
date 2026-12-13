@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181815">
+  <meta name="description" content="A collection of games and other curious things.">
+  <title>QOOOOO — A private collection</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body class="cover-page">
+  <main>
+   <div class="cover-layout">
+    <div class="cover-language language-control">
+      <label for="language" data-i18n="language">Language</label>
+      <select id="language" data-language aria-label="Language" data-i18n-aria="language">
+        <option value="en">English</option>
+        <option value="zh-Hant">繁體中文</option>
+        <option value="ja">日本語</option>
+      </select>
+    </div>
+
+    <div class="book" id="book">
+      <div class="book-border">
+        <p class="book-edition" data-i18n="coverEdition">AN INDEPENDENT COLLECTION</p>
+        <div class="book-center">
+          <div class="book-emblem" aria-hidden="true"><span>Q</span></div>
+          <p class="book-overline" data-i18n="coverOverline">A PLACE FOR CURIOUS THINGS</p>
+          <h1>QOOOOO</h1>
+          <span class="book-rule" aria-hidden="true"></span>
+          <p class="book-subtitle" data-i18n="coverSubtitle">Games, projects &amp; other small worlds</p>
+        </div>
+        <div class="book-bottom">
+          <a class="open-book" href="archive.html" data-open-book>
+            <span data-i18n="openBook">Open the collection</span><span aria-hidden="true"> ↗</span>
+          </a>
+          <p data-i18n="coverVolume">VOLUME I &nbsp; / &nbsp; EST. FOR THE CURIOUS</p>
+        </div>
+      </div>
+    </div>
+    <p class="cover-caption" data-i18n="coverCaption">SCROLL TO EXPLORE THE GAME GALLERY ↓</p>
+   </div>
+
+    <section class="games-section" id="games" aria-labelledby="games-title">
+      <div class="section-heading">
+        <div><p class="eyebrow" data-i18n="gamesEyebrow">EXHIBITION  /  01</p><h2 id="games-title" data-i18n="gamesTitle">The game gallery.</h2></div>
+        <div class="gallery-controls">
+          <p class="section-note" data-i18n="galleryHint">Scroll sideways to explore the collection →</p>
+          <div class="gallery-buttons" hidden>
+            <button type="button" data-gallery-previous aria-label="Previous artworks" data-i18n-aria="previous">←</button>
+            <button type="button" data-gallery-next aria-label="Next artworks" data-i18n-aria="next">→</button>
+          </div>
+        </div>
+      </div>
+      <div class="gallery-scroll" tabindex="0" role="region" aria-label="Game gallery; scroll horizontally" data-i18n-aria="galleryLabel">
+        <div class="gallery-track">
+          <article class="gallery-piece">
+            <div class="artwork"><img src="assets/game-01.svg" alt="Placeholder artwork: a doorway beneath a moon" data-i18n-alt="gameOneAlt"></div>
+            <div class="art-caption"><span>01 / GAME</span><div><h3 data-i18n="gameOne">A world in the making</h3><p data-i18n="gamePlaceholder">A future game will be exhibited here.</p><span class="availability" data-i18n="comingSoon">COMING SOON</span></div></div>
+          </article>
+          <article class="gallery-piece">
+            <div class="artwork"><img src="assets/game-02.svg" alt="Placeholder artwork: an abstract maze" data-i18n-alt="gameTwoAlt"></div>
+            <div class="art-caption"><span>02 / GAME</span><div><h3 data-i18n="gameTwo">An unfinished mystery</h3><p data-i18n="gamePlaceholder">A future game will be exhibited here.</p><span class="availability" data-i18n="comingSoon">COMING SOON</span></div></div>
+          </article>
+          <article class="gallery-piece">
+            <div class="artwork"><img src="assets/game-03.svg" alt="Placeholder artwork: a distant staircase" data-i18n-alt="gameThreeAlt"></div>
+            <div class="art-caption"><span>03 / GAME</span><div><h3 data-i18n="gameThree">Somewhere beyond</h3><p data-i18n="gamePlaceholder">A future game will be exhibited here.</p><span class="availability" data-i18n="comingSoon">COMING SOON</span></div></div>
+          </article>
+          <div class="gallery-person" aria-hidden="true">
+            <svg viewBox="0 0 42 100" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="21" cy="10" r="7" fill="currentColor"/>
+              <path d="M16 20 Q21 17 26 20 L30 48 26 58 H16 L12 48Z" fill="currentColor"/>
+              <path d="M15 25 L9 46 M27 25 L33 46" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+              <path class="person-leg person-leg-one" d="M18 55 L15 85 L11 96" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+              <path class="person-leg person-leg-two" d="M24 55 L27 85 L31 96" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="gallery-footer"><span data-i18n="galleryFooter">A COLLECTION IN PROGRESS</span><span>01 — 03</span></div>
+    </section>
+  </main>
+</body>
+</html>
