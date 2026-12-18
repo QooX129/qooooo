@@ -348,6 +348,11 @@ button, select { font: inherit; }
 .archive-footer p:not(.eyebrow) { color: #c6c3b8; }
 .footer-bottom { margin-top: 90px; padding-top: 20px; border-top: 1px solid #62635b; }
 
+@media (hover: none) and (pointer: coarse) {
+  body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .cover-page .games-section.is-fullscreen { box-shadow: 0 0 0 100vmax #22231f; }
+}
+
 @media (max-width: 700px) {
   .cover-layout { padding: 20px 16px; }
   .book { min-height: 590px; padding: 17px 17px 17px 28px; }

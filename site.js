@@ -282,6 +282,8 @@ if (gallery) {
   const walkingSpeed = 90;
   let idleTimer;
   let walking;
+  let personTarget;
+  let lastWalkTime;
   let zoomFrame;
   let reducedGalleryScroll;
   let wheelLock;
@@ -306,7 +308,7 @@ if (gallery) {
     gallerySection.style.overflowY = "";
     gallerySection.style.removeProperty("--zoom-progress");
     frame.style.height = "";
-    gallerySection.classList.remove("is-zooming");
+    gallerySection.classList.remove("is-zooming", "is-fullscreen");
     updateButtons();
   }
 
@@ -341,6 +343,7 @@ if (gallery) {
     const x = (viewportWidth / 2 - (rect.left + width / 2)) * eased;
     const y = (window.innerHeight / 2 - (rect.top + gallerySection.offsetHeight / 2)) * eased;
     gallerySection.classList.add("is-zooming");
+    gallerySection.classList.toggle("is-fullscreen", progress === 1);
     gallerySection.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
     updateButtons();
   }
@@ -405,32 +408,44 @@ if (gallery) {
   }, { passive: true });
   window.addEventListener("touchcancel", () => { touchGesture = null; clearTimeout(touchRelease); }, { passive: true });
 
+  function walkPerson(time) {
+    const start = parseFloat(person.style.left);
+    const distance = personTarget - start;
+    const step = Math.min(Math.abs(distance), walkingSpeed * Math.max(0, time - lastWalkTime) / 1000);
+    person.style.left = `${start + Math.sign(distance) * step}px`;
+    lastWalkTime = time;
+    if (step < Math.abs(distance)) {
+      walking = requestAnimationFrame(walkPerson);
+    } else {
+      walking = null;
+      person.classList.remove("is-walking");
+      scheduleWander();
+    }
+  }
+
   function movePerson(position) {
     const min = gallery.scrollLeft + 15;
     const max = gallery.scrollLeft + gallery.clientWidth - person.offsetWidth - 15;
-    const target = Math.max(min, Math.min(max, position));
-    const start = parseFloat(getComputedStyle(person).left);
-    const distance = Math.abs(target - start);
-    const duration = reducedMotion.matches ? 0 : distance / walkingSpeed;
+    personTarget = Math.max(min, Math.min(max, position));
     clearTimeout(idleTimer);
-    if (walking) walking.cancel();
-    walking = null;
-    person.style.left = `${target}px`;
-    if (!duration) {
+    if (reducedMotion.matches) {
+      if (walking) cancelAnimationFrame(walking);
+      walking = null;
+      person.style.left = `${personTarget}px`;
+      person.classList.remove("is-walking");
+      return;
+    }
+    if (walking) return;
+    const start = parseFloat(getComputedStyle(person).left);
+    person.style.left = `${start}px`;
+    if (start === personTarget) {
       person.classList.remove("is-walking");
       scheduleWander();
       return;
     }
     person.classList.add("is-walking");
-    walking = person.animate(
-      [{ left: `${start}px` }, { left: `${target}px` }],
-      { duration: duration * 1000, easing: "linear" }
-    );
-    walking.onfinish = () => {
-      walking = null;
-      person.classList.remove("is-walking");
-      scheduleWander();
-    };
+    lastWalkTime = performance.now();
+    walking = requestAnimationFrame(walkPerson);
   }
 
   function scheduleWander() {
@@ -488,7 +503,7 @@ if (gallery) {
         coverExpansion = null;
         document.body.classList.remove("is-cover-expanding");
       }
-      if (walking) walking.cancel();
+      if (walking) cancelAnimationFrame(walking);
       walking = null;
       person.classList.remove("is-walking");
     } else scheduleWander();

@@ -62,12 +62,7 @@
           await new Promise(resolve => setTimeout(resolve, 50));
           assert(visitor.style.left, "Visitor did not respond to scrolling");
           if (!cover.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            const animation = visitor.getAnimations()[0];
-            assert(animation, "Visitor is not walking");
-            const frames = animation.effect.getKeyframes();
-            const distance = Math.abs(parseFloat(frames[1].left) - parseFloat(frames[0].left));
-            const duration = animation.effect.getTiming().duration / 1000;
-            assert(Math.abs(distance / duration - 90) < 0.1, "Visitor walking speed changed with distance");
+            assert(visitor.classList.contains("is-walking"), "Visitor is not walking");
           }
         }
         if (!cover.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -134,6 +129,10 @@
         await opened;
         const archive = frame.contentDocument;
         assert(scrollbarsHidden(frame.contentWindow, archive.documentElement), "Archive scrollbar is not hidden");
+        if (frame.contentWindow.matchMedia("(hover: none) and (pointer: coarse)").matches) {
+          assert(frame.contentWindow.getComputedStyle(archive.body).userSelect === "none",
+            "Long-press text selection is enabled in the mobile archive");
+        }
         assert(frame.contentWindow.location.hash === "" && frame.contentWindow.scrollY === 0, "About did not open the archive at the top");
         assert(archive.documentElement.lang === "ja", "Language did not carry to archive");
         const gamesLink = archive.querySelector('a[href="index.html#games"]');
@@ -204,35 +203,51 @@
           const mobile = frame.contentWindow;
           const mobileGallery = mobile.document.querySelector(".gallery-scroll");
           const mobileVisitor = mobile.document.querySelector(".gallery-person");
+          const mobileSection = mobile.document.querySelector("#games");
+          assert(mobileSection.classList.contains("is-fullscreen"), "Mobile gallery is not full-screen");
+          if (mobile.matchMedia("(hover: none) and (pointer: coarse)").matches) {
+            assert(mobile.getComputedStyle(mobileSection).boxShadow !== "none",
+              "Mobile gallery background does not extend beyond the viewport");
+            assert(mobile.getComputedStyle(mobileGallery).userSelect === "none",
+              "Long-press text selection is enabled on mobile");
+          }
           const track = mobile.document.querySelector(".gallery-track");
           const visitorPosition = () => (mobileVisitor.getBoundingClientRect().left - track.getBoundingClientRect().left) /
             (track.getBoundingClientRect().width / track.offsetWidth);
-          let animation;
-          for (const [index, position] of [mobileGallery.scrollWidth, 0, mobileGallery.scrollWidth].entries()) {
+          const maxScroll = mobileGallery.scrollWidth - mobileGallery.clientWidth;
+          const initial = visitorPosition();
+          const started = performance.now();
+          for (let index = 1; index <= 6; index++) {
             const before = visitorPosition();
-            mobileGallery.scrollLeft = position;
+            mobileGallery.scrollLeft = maxScroll * index / 6;
             await new Promise(resolve => setTimeout(resolve, 100));
             assert(Math.abs(visitorPosition() - before) < 25, "Visitor jumped within the gallery when it scrolled");
-            animation = mobileVisitor.getAnimations()[0];
-            assert(animation, "Visitor did not walk after mobile scrolling");
-            const frames = animation.effect.getKeyframes();
-            const distance = Math.abs(parseFloat(frames[1].left) - parseFloat(frames[0].left));
-            assert(Math.abs(distance / (animation.effect.getTiming().duration / 1000) - 90) < 0.1,
-              "Mobile visitor did not walk at a constant speed");
-            assert(Math.abs(parseFloat(frames[1].left) - mobileGallery.scrollLeft -
-              (mobileGallery.clientWidth - mobileVisitor.offsetWidth) / 2) < 1,
-              "Visitor did not walk toward the current visible gallery");
-            if (index === 1) assert(parseFloat(frames[1].left) < parseFloat(frames[0].left),
-              "Visitor did not turn around when scrolling back");
-            if (index === 0) await new Promise(resolve => setTimeout(resolve, 1800));
           }
-          await animation.finished;
+          const speed = (visitorPosition() - initial) / ((performance.now() - started) / 1000);
+          assert(speed > 60 && speed < 120, "Visitor did not walk at a constant speed while scrolling");
+          await new Promise(resolve => setTimeout(resolve, 1200));
+          const beforeReverse = visitorPosition();
+          mobileGallery.scrollLeft = 0;
+          await new Promise(resolve => setTimeout(resolve, 350));
+          assert(visitorPosition() < beforeReverse, "Visitor did not turn around when scrolling back");
+          mobileGallery.scrollLeft = maxScroll;
+          const deadline = performance.now() + 10000;
+          await new Promise(resolve => setTimeout(resolve, 100));
+          while (mobileVisitor.classList.contains("is-walking") && performance.now() < deadline) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+          }
+          assert(!mobileVisitor.classList.contains("is-walking"), "Visitor did not finish walking");
           const visitorBounds = mobileVisitor.getBoundingClientRect();
           const galleryBounds = mobileGallery.getBoundingClientRect();
           assert(visitorBounds.left >= galleryBounds.left && visitorBounds.right <= galleryBounds.right,
             "Visitor did not reach the visible mobile gallery");
           assert(Math.abs((visitorBounds.left + visitorBounds.right - galleryBounds.left - galleryBounds.right) / 2) < 3,
             "Visitor did not walk to the center of the visible mobile gallery");
+          mobile.document.documentElement.style.scrollBehavior = "auto";
+          mobile.scrollTo(0, mobile.document.documentElement.scrollHeight);
+          await new Promise(resolve => setTimeout(resolve, 200));
+          assert(!mobileSection.classList.contains("is-fullscreen"),
+            "Mobile gallery background remained full-screen after scrolling away");
         }
         result.textContent = "PASS — locale, full cover, book navigation, gallery zoom and scrolling";
         result.dataset.status = "pass";
