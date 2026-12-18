@@ -10,7 +10,8 @@
   --sans: "Helvetica Neue", Arial, sans-serif;
 }
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; }
 html { scroll-behavior: smooth; }
 body { margin: 0; }
 a { color: inherit; }
@@ -271,8 +272,7 @@ button, select { font: inherit; }
 .gallery-buttons button:disabled { opacity: .35; cursor: default; }
 .gallery-buttons button:disabled:hover { background: transparent; color: var(--ink); }
 .games-section > .section-heading, .gallery-footer { margin-left: 8%; margin-right: 8%; }
-.gallery-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -ms-overflow-style: none; }
-.gallery-scroll::-webkit-scrollbar { display: none; }
+.gallery-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
 .gallery-track {
   position: relative;
   display: flex;

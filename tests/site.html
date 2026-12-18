@@ -14,6 +14,8 @@
     const frame = document.querySelector("iframe");
     const oldLanguage = localStorage.getItem("qooooo-language");
     const assert = (condition, message) => { if (!condition) throw new Error(message); };
+    const scrollbarsHidden = (window, element) => window.getComputedStyle(element).scrollbarWidth === "none" ||
+      window.getComputedStyle(element, "::-webkit-scrollbar").display === "none";
     const load = url => new Promise(resolve => {
       frame.onload = resolve;
       frame.src = url;
@@ -52,7 +54,9 @@
         assert([...coverDocument.querySelectorAll("[data-i18n]")].every(element => element.textContent && element.textContent !== "undefined"), "Missing translation");
         const gallery = coverDocument.querySelector(".gallery-scroll");
         assert(gallery.scrollWidth > gallery.clientWidth, "Gallery is not horizontally scrollable");
-        const visitor = gallery.querySelector(".gallery-person");
+        assert([coverDocument.documentElement, gallery, coverDocument.querySelector("#games")].every(
+          element => scrollbarsHidden(cover, element)), "Cover scrollbars are not hidden");
+        const visitor = coverDocument.querySelector(".gallery-person");
         for (const position of [100, 200]) {
           gallery.scrollLeft = position;
           await new Promise(resolve => setTimeout(resolve, 50));
@@ -129,6 +133,7 @@
         }
         await opened;
         const archive = frame.contentDocument;
+        assert(scrollbarsHidden(frame.contentWindow, archive.documentElement), "Archive scrollbar is not hidden");
         assert(frame.contentWindow.location.hash === "" && frame.contentWindow.scrollY === 0, "About did not open the archive at the top");
         assert(archive.documentElement.lang === "ja", "Language did not carry to archive");
         const gamesLink = archive.querySelector('a[href="index.html#games"]');
@@ -191,6 +196,44 @@
         await new Promise(resolve => setTimeout(resolve, 200));
         assert(tallPage.querySelector("#games").style.getPropertyValue("--zoom-progress") !== "1",
           "Cannot scroll away from the gallery on a tall viewport");
+        if (!frame.contentWindow.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          frame.style.width = "390px";
+          frame.style.height = "844px";
+          await load("../index.html?mobile#games");
+          await new Promise(resolve => setTimeout(resolve, 300));
+          const mobile = frame.contentWindow;
+          const mobileGallery = mobile.document.querySelector(".gallery-scroll");
+          const mobileVisitor = mobile.document.querySelector(".gallery-person");
+          const track = mobile.document.querySelector(".gallery-track");
+          const visitorPosition = () => (mobileVisitor.getBoundingClientRect().left - track.getBoundingClientRect().left) /
+            (track.getBoundingClientRect().width / track.offsetWidth);
+          let animation;
+          for (const [index, position] of [mobileGallery.scrollWidth, 0, mobileGallery.scrollWidth].entries()) {
+            const before = visitorPosition();
+            mobileGallery.scrollLeft = position;
+            await new Promise(resolve => setTimeout(resolve, 100));
+            assert(Math.abs(visitorPosition() - before) < 25, "Visitor jumped within the gallery when it scrolled");
+            animation = mobileVisitor.getAnimations()[0];
+            assert(animation, "Visitor did not walk after mobile scrolling");
+            const frames = animation.effect.getKeyframes();
+            const distance = Math.abs(parseFloat(frames[1].left) - parseFloat(frames[0].left));
+            assert(Math.abs(distance / (animation.effect.getTiming().duration / 1000) - 90) < 0.1,
+              "Mobile visitor did not walk at a constant speed");
+            assert(Math.abs(parseFloat(frames[1].left) - mobileGallery.scrollLeft -
+              (mobileGallery.clientWidth - mobileVisitor.offsetWidth) / 2) < 1,
+              "Visitor did not walk toward the current visible gallery");
+            if (index === 1) assert(parseFloat(frames[1].left) < parseFloat(frames[0].left),
+              "Visitor did not turn around when scrolling back");
+            if (index === 0) await new Promise(resolve => setTimeout(resolve, 1800));
+          }
+          await animation.finished;
+          const visitorBounds = mobileVisitor.getBoundingClientRect();
+          const galleryBounds = mobileGallery.getBoundingClientRect();
+          assert(visitorBounds.left >= galleryBounds.left && visitorBounds.right <= galleryBounds.right,
+            "Visitor did not reach the visible mobile gallery");
+          assert(Math.abs((visitorBounds.left + visitorBounds.right - galleryBounds.left - galleryBounds.right) / 2) < 3,
+            "Visitor did not walk to the center of the visible mobile gallery");
+        }
         result.textContent = "PASS — locale, full cover, book navigation, gallery zoom and scrolling";
         result.dataset.status = "pass";
       } catch (error) {
